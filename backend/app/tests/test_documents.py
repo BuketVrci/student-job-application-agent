@@ -137,6 +137,56 @@ async def test_generate_cover_letter_returns_content(client, db_session) -> None
     assert response.json()["content"] == "Dear hiring manager, ..."
 
 
+async def test_generate_email_draft_returns_content(client, db_session) -> None:
+    token, application = await _setup_application_with_base_cv(client, db_session)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    with respx.mock:
+        _mock_ollama("Subject: Application for Werkstudent role\n\nDear Hiring Team, ...")
+        response = await client.post(
+            "/documents/generate/email",
+            json={"application_id": str(application.id)},
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    assert response.json()["content"].startswith("Subject:")
+
+
+async def test_generate_email_draft_does_not_require_base_cv(client, db_session) -> None:
+    # Unlike the CV/cover letter generators, an email draft doesn't need base CV text.
+    token = await _register_and_get_token(client, "no-cv@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    user_id = await _get_user_id(db_session, "no-cv@example.com")
+
+    job = Job(
+        external_id="job-no-cv",
+        source=JobSource.ARBEITNOW,
+        title="Werkstudent Backend Engineer",
+        company="Acme GmbH",
+        location="Berlin, Germany",
+        remote=True,
+        description="Python and SQL experience wanted.",
+        url="https://example.com/job-no-cv",
+    )
+    db_session.add(job)
+    await db_session.flush()
+    application = Application(user_id=user_id, job_id=job.id, status=ApplicationStatus.FOUND)
+    db_session.add(application)
+    await db_session.commit()
+    await db_session.refresh(application)
+
+    with respx.mock:
+        _mock_ollama("Subject: Application\n\nDear Hiring Team, ...")
+        response = await client.post(
+            "/documents/generate/email",
+            json={"application_id": str(application.id)},
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+
+
 async def test_save_document_creates_document_and_updates_application(client, db_session) -> None:
     token, application = await _setup_application_with_base_cv(client, db_session)
     headers = {"Authorization": f"Bearer {token}"}

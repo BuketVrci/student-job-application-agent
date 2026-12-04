@@ -91,6 +91,9 @@ export default function ProfilePage() {
           <Link href="/tracker" className="underline">
             Tracker
           </Link>
+          <Link href="/export" className="underline">
+            Info sheet
+          </Link>
           <button onClick={logout} className="underline">
             Log out
           </button>

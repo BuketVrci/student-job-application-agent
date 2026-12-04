@@ -8,6 +8,7 @@ import {
   ApiError,
   downloadDocument,
   generateCoverLetter,
+  generateEmailDraft,
   generateTailoredCv,
   getApplication,
   saveDocument,
@@ -30,6 +31,7 @@ export default function ApplicationDetailPage() {
   const [application, setApplication] = useState<Application | null>(null);
   const [cvDraft, setCvDraft] = useState<DraftState | null>(null);
   const [coverLetterDraft, setCoverLetterDraft] = useState<DraftState | null>(null);
+  const [emailDraft, setEmailDraft] = useState<DraftState | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -100,6 +102,29 @@ export default function ApplicationDetailPage() {
     }
   }
 
+  async function handleGenerateEmail() {
+    setBusy("email_draft");
+    setStatus(null);
+    try {
+      const generated = await generateEmailDraft(params.id);
+      setEmailDraft({ content: generated.content, language: generated.language });
+    } catch (err) {
+      setStatus(err instanceof ApiError ? err.message : "Could not generate email draft");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleCopyEmail() {
+    if (!emailDraft) return;
+    try {
+      await navigator.clipboard.writeText(emailDraft.content);
+      setStatus("Email draft copied to clipboard.");
+    } catch {
+      setStatus("Could not copy to clipboard — select and copy the text manually.");
+    }
+  }
+
   if (authLoading || !user || !application) {
     return <main className="p-8 text-center">Loading...</main>;
   }
@@ -153,7 +178,64 @@ export default function ApplicationDetailPage() {
           handleDownload(application.cover_letter_document_id as string, format)
         }
       />
+
+      <EmailDraftSection
+        draft={emailDraft}
+        busy={busy === "email_draft"}
+        onGenerate={handleGenerateEmail}
+        onChangeDraft={(content) => setEmailDraft((prev) => (prev ? { ...prev, content } : prev))}
+        onCopy={handleCopyEmail}
+      />
     </main>
+  );
+}
+
+function EmailDraftSection({
+  draft,
+  busy,
+  onGenerate,
+  onChangeDraft,
+  onCopy,
+}: {
+  draft: DraftState | null;
+  busy: boolean;
+  onGenerate: () => void;
+  onChangeDraft: (content: string) => void;
+  onCopy: () => void;
+}) {
+  return (
+    <section className="flex flex-col gap-3 rounded border border-slate-200 p-4">
+      <h2 className="text-lg font-medium">Application Email Draft</h2>
+      <p className="text-xs text-slate-500">
+        A short email to accompany your CV and cover letter — generated for copy-paste into your
+        own email client, not saved or downloaded as a file.
+      </p>
+
+      <button
+        onClick={onGenerate}
+        disabled={busy}
+        className="self-start rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+      >
+        {busy ? "Generating..." : "Generate email draft"}
+      </button>
+
+      {draft && (
+        <>
+          <textarea
+            value={draft.content}
+            onChange={(e) => onChangeDraft(e.target.value)}
+            rows={10}
+            className="rounded border border-slate-300 p-3 font-mono text-sm"
+          />
+          <button
+            onClick={onCopy}
+            className="self-start rounded bg-slate-200 px-3 py-2 text-sm"
+          >
+            Copy to clipboard
+          </button>
+        </>
+      )}
+    </section>
   );
 }
 
