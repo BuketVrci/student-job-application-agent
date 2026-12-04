@@ -21,6 +21,7 @@ from app.schemas.document import (
 )
 from app.services.documents.cover_letter_generator import generate_cover_letter
 from app.services.documents.cv_generator import generate_tailored_cv
+from app.services.documents.email_draft_generator import generate_email_draft
 from app.services.documents.export import render_docx, render_pdf
 from app.services.llm.errors import LLMGenerationError
 
@@ -40,6 +41,14 @@ def _slugify(text: str, max_length: int = 80) -> str:
     ascii_text = text.encode("ascii", "ignore").decode("ascii")
     slug = re.sub(r"[^A-Za-z0-9]+", "_", ascii_text).strip("_")
     return (slug or "document")[:max_length]
+
+
+async def _get_profile(db: AsyncSession, user: User) -> StudentProfile:
+    result = await db.execute(select(StudentProfile).where(StudentProfile.user_id == user.id))
+    profile = result.scalar_one_or_none()
+    if profile is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Complete your profile first")
+    return profile
 
 
 async def _get_profile_and_base_cv_text(db: AsyncSession, user: User) -> tuple[StudentProfile, str]:
@@ -83,6 +92,25 @@ async def generate_cover_letter_route(
 
     try:
         content, language = await generate_cover_letter(profile, application.job, base_cv_text)
+    except LLMGenerationError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+
+    return GeneratedContent(content=content, language=language)
+
+
+@router.post("/generate/email", response_model=GeneratedContent)
+async def generate_email_draft_route(
+    payload: GenerateDocumentRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> GeneratedContent:
+    application = await get_owned_application(db, current_user, payload.application_id)
+    profile = await _get_profile(db, current_user)
+
+    try:
+        content, language = await generate_email_draft(
+            profile, application.job, current_user.full_name
+        )
     except LLMGenerationError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
 

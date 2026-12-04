@@ -70,6 +70,11 @@ export default function TrackerPage() {
     }
   }
 
+  function handleApplyAndMark(application: Application) {
+    window.open(application.job.url, "_blank", "noopener,noreferrer");
+    handleStatusChange(application.id, "applied");
+  }
+
   if (authLoading || !user) {
     return <main className="p-8 text-center">Loading...</main>;
   }
@@ -155,7 +160,7 @@ export default function TrackerPage() {
                         Save note
                       </button>
 
-                      <div className="flex items-center gap-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-3 text-xs">
                         <Link href={`/applications/${application.id}`} className="underline">
                           Tailor documents
                         </Link>
@@ -168,6 +173,14 @@ export default function TrackerPage() {
                           View posting
                         </a>
                       </div>
+                      {!["applied", "interview", "rejected"].includes(application.status) && (
+                        <button
+                          onClick={() => handleApplyAndMark(application)}
+                          className="self-start rounded bg-slate-900 px-2 py-1 text-xs text-white"
+                        >
+                          Apply &amp; mark as Applied
+                        </button>
+                      )}
                     </article>
                   ))}
                 </div>

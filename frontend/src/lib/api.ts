@@ -227,6 +227,13 @@ export async function generateCoverLetter(applicationId: string): Promise<Genera
   });
 }
 
+export async function generateEmailDraft(applicationId: string): Promise<GeneratedContent> {
+  return request<GeneratedContent>("/documents/generate/email", {
+    method: "POST",
+    body: JSON.stringify({ application_id: applicationId }),
+  });
+}
+
 export async function saveDocument(input: {
   application_id: string;
   type: GeneratableDocumentType;
