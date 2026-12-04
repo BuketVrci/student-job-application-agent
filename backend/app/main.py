@@ -4,7 +4,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, jobs, profile
+from app.api.routes import applications, auth, jobs, profile
 from app.core.config import get_settings
 from app.db.session import AsyncSessionLocal
 from app.services.job_sources.fetch import fetch_and_store_jobs
@@ -46,6 +46,7 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(profile.router, prefix="/profile", tags=["profile"])
 app.include_router(jobs.router, prefix="/jobs", tags=["jobs"])
+app.include_router(applications.router, prefix="/applications", tags=["applications"])
 
 
 @app.get("/health")

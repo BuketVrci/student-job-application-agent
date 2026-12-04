@@ -85,6 +85,9 @@ export default function ProfilePage() {
           <Link href="/jobs" className="underline">
             Browse jobs
           </Link>
+          <Link href="/matches" className="underline">
+            Matches
+          </Link>
           <button onClick={logout} className="underline">
             Log out
           </button>
