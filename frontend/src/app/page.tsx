@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { getBackendHealth } from "@/lib/api";
 
 export default async function HomePage() {
@@ -15,6 +17,10 @@ export default async function HomePage() {
           {health?.status === "ok" ? "connected" : "unreachable"}
         </span>
       </p>
+      <div className="flex gap-4 text-sm underline">
+        <Link href="/login">Log in</Link>
+        <Link href="/register">Register</Link>
+      </div>
     </main>
   );
 }

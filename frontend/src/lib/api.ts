@@ -1,11 +1,112 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+// Server Components run fetches inside the frontend container, where "localhost" is
+// the container itself, not the backend — use the docker-compose service hostname instead.
+const INTERNAL_API_BASE_URL = process.env.API_BASE_URL_INTERNAL ?? API_BASE_URL;
+const TOKEN_STORAGE_KEY = "job_agent_token";
 
 export async function getBackendHealth(): Promise<{ status: string } | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+    const response = await fetch(`${INTERNAL_API_BASE_URL}/health`, { cache: "no-store" });
     if (!response.ok) return null;
     return response.json();
   } catch {
     return null;
   }
+}
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setToken(token: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+}
+
+export function clearToken(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers = new Headers(options.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (!(options.body instanceof FormData) && options.body) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null);
+    throw new ApiError(response.status, detail?.detail ?? response.statusText);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+
+export interface UserRead {
+  id: string;
+  email: string;
+  full_name: string;
+  created_at: string;
+}
+
+export interface StudentProfile {
+  id: string;
+  field_of_study: string | null;
+  target_role_type: "werkstudent" | "praktikum" | "either";
+  preferred_cities: string[];
+  remote_ok: boolean;
+  language_preference: "de" | "en" | "both";
+  skills: string[];
+  base_cv_document_id: string | null;
+  updated_at: string;
+}
+
+export async function registerUser(input: {
+  email: string;
+  password: string;
+  full_name: string;
+}): Promise<UserRead> {
+  return request<UserRead>("/auth/register", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function login(input: { email: string; password: string }): Promise<string> {
+  const data = await request<{ access_token: string }>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  setToken(data.access_token);
+  return data.access_token;
+}
+
+export async function getMe(): Promise<UserRead> {
+  return request<UserRead>("/auth/me");
+}
+
+export async function getProfile(): Promise<StudentProfile> {
+  return request<StudentProfile>("/profile/me");
+}
+
+export async function updateProfile(
+  input: Partial<Omit<StudentProfile, "id" | "updated_at" | "base_cv_document_id">>
+): Promise<StudentProfile> {
+  return request<StudentProfile>("/profile/me", { method: "PUT", body: JSON.stringify(input) });
+}
+
+export async function uploadCv(file: File): Promise<StudentProfile> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return request<StudentProfile>("/profile/me/cv", { method: "POST", body: formData });
 }
