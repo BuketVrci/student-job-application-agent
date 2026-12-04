@@ -159,6 +159,8 @@ export interface Application {
   created_at: string;
   updated_at: string;
   job: Job;
+  cv_document_id: string | null;
+  cover_letter_document_id: string | null;
 }
 
 export interface MatchAllResult {
@@ -178,4 +180,78 @@ export async function matchAllJobs(): Promise<MatchAllResult> {
 
 export async function listApplications(): Promise<Application[]> {
   return request<Application[]>("/applications");
+}
+
+export async function getApplication(applicationId: string): Promise<Application> {
+  return request<Application>(`/applications/${applicationId}`);
+}
+
+export type DocumentLanguage = "en" | "de";
+export type GeneratableDocumentType = "tailored_cv" | "cover_letter";
+
+export interface GeneratedContent {
+  content: string;
+  language: DocumentLanguage;
+}
+
+export interface SavedDocument {
+  id: string;
+  type: "base_cv" | "tailored_cv" | "cover_letter";
+  language: DocumentLanguage;
+  original_filename: string;
+  content_text: string | null;
+  created_at: string;
+}
+
+export async function generateTailoredCv(applicationId: string): Promise<GeneratedContent> {
+  return request<GeneratedContent>("/documents/generate/cv", {
+    method: "POST",
+    body: JSON.stringify({ application_id: applicationId }),
+  });
+}
+
+export async function generateCoverLetter(applicationId: string): Promise<GeneratedContent> {
+  return request<GeneratedContent>("/documents/generate/cover-letter", {
+    method: "POST",
+    body: JSON.stringify({ application_id: applicationId }),
+  });
+}
+
+export async function saveDocument(input: {
+  application_id: string;
+  type: GeneratableDocumentType;
+  content: string;
+  language: DocumentLanguage;
+}): Promise<SavedDocument> {
+  return request<SavedDocument>("/documents/save", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function downloadDocument(
+  documentId: string,
+  format: "pdf" | "docx"
+): Promise<void> {
+  const token = getToken();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  const response = await fetch(
+    `${API_BASE_URL}/documents/${documentId}/download?format=${format}`,
+    { headers }
+  );
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null);
+    throw new ApiError(response.status, detail?.detail ?? response.statusText);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = disposition.match(/filename="?([^"]+)"?/);
+  const filename = match?.[1] ?? `document.${format}`;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = window.document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }

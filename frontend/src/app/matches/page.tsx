@@ -108,14 +108,19 @@ export default function MatchesPage() {
             <p className="mt-2 line-clamp-2 text-sm text-slate-500">
               {stripHtml(application.job.description).slice(0, 200)}
             </p>
-            <a
-              href={application.job.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-block text-sm underline"
-            >
-              View original posting
-            </a>
+            <div className="mt-2 flex items-center gap-4">
+              <a
+                href={application.job.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm underline"
+              >
+                View original posting
+              </a>
+              <Link href={`/applications/${application.id}`} className="text-sm underline">
+                Tailor documents
+              </Link>
+            </div>
           </article>
         ))}
       </div>

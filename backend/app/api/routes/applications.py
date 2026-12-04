@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,3 +95,26 @@ async def list_applications(
         .order_by(Application.match_score.desc().nullslast())
     )
     return list(result.scalars().all())
+
+
+async def get_owned_application(
+    db: AsyncSession, user: User, application_id: uuid.UUID
+) -> Application:
+    result = await db.execute(
+        select(Application)
+        .options(selectinload(Application.job))
+        .where(Application.id == application_id, Application.user_id == user.id)
+    )
+    application = result.scalar_one_or_none()
+    if application is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
+    return application
+
+
+@router.get("/{application_id}", response_model=ApplicationRead)
+async def get_application(
+    application_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Application:
+    return await get_owned_application(db, current_user, application_id)
