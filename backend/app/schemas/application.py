@@ -18,6 +18,8 @@ class ApplicationRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     job: JobRead
+    cv_document_id: uuid.UUID | None
+    cover_letter_document_id: uuid.UUID | None
 
 
 class MatchRequest(BaseModel):
