@@ -4,16 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { ApiError, fetchJobs, listJobs, type Job } from "@/lib/api";
+import { ApiError, fetchJobs, listJobs, matchJob, type Application, type Job } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-
-function stripHtml(html: string): string {
-  // DOMParser decodes entities (e.g. &nbsp;) correctly, unlike a tag-stripping regex.
-  // The parsed document is never attached to the page and we only read .textContent,
-  // never .innerHTML, so nothing in it is ever rendered or executed.
-  const text = new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
-  return text.replace(/\s+/g, " ").trim();
-}
+import { stripHtml } from "@/lib/html";
 
 export default function JobsPage() {
   const router = useRouter();
@@ -23,6 +16,8 @@ export default function JobsPage() {
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
+  const [matches, setMatches] = useState<Record<string, Application>>({});
+  const [matchingJobId, setMatchingJobId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -58,6 +53,19 @@ export default function JobsPage() {
     }
   }
 
+  async function handleMatch(jobId: string) {
+    setMatchingJobId(jobId);
+    setStatus(null);
+    try {
+      const application = await matchJob(jobId);
+      setMatches((prev) => ({ ...prev, [jobId]: application }));
+    } catch (err) {
+      setStatus(err instanceof ApiError ? err.message : "Could not match this job");
+    } finally {
+      setMatchingJobId(null);
+    }
+  }
+
   if (authLoading || !user) {
     return <main className="p-8 text-center">Loading...</main>;
   }
@@ -66,9 +74,14 @@ export default function JobsPage() {
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Jobs</h1>
-        <Link href="/profile" className="text-sm underline">
-          Back to profile
-        </Link>
+        <div className="flex items-center gap-4 text-sm">
+          <Link href="/matches" className="underline">
+            View matches
+          </Link>
+          <Link href="/profile" className="underline">
+            Back to profile
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -126,14 +139,29 @@ export default function JobsPage() {
             <p className="mt-2 line-clamp-3 text-sm text-slate-700">
               {stripHtml(job.description).slice(0, 280)}
             </p>
-            <a
-              href={job.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-block text-sm underline"
-            >
-              View original posting
-            </a>
+            <div className="mt-2 flex items-center gap-4">
+              <a
+                href={job.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm underline"
+              >
+                View original posting
+              </a>
+              <button
+                onClick={() => handleMatch(job.id)}
+                disabled={matchingJobId === job.id}
+                className="rounded bg-slate-200 px-3 py-1 text-sm disabled:opacity-50"
+              >
+                {matchingJobId === job.id ? "Matching..." : "Match against my profile"}
+              </button>
+            </div>
+            {matches[job.id] && (
+              <p className="mt-2 rounded bg-slate-50 p-2 text-sm text-slate-700">
+                <strong>{matches[job.id].match_score}% match</strong> —{" "}
+                {matches[job.id].match_reasoning}
+              </p>
+            )}
           </article>
         ))}
       </div>

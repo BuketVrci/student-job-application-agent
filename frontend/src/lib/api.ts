@@ -141,3 +141,41 @@ export async function listJobs(filters?: { remote?: boolean; search?: string }):
 export async function fetchJobs(): Promise<JobFetchResult> {
   return request<JobFetchResult>("/jobs/fetch", { method: "POST" });
 }
+
+export type ApplicationStatus =
+  | "found"
+  | "draft_ready"
+  | "approved"
+  | "applied"
+  | "interview"
+  | "rejected";
+
+export interface Application {
+  id: string;
+  status: ApplicationStatus;
+  match_score: number | null;
+  match_reasoning: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  job: Job;
+}
+
+export interface MatchAllResult {
+  matched: number;
+}
+
+export async function matchJob(jobId: string): Promise<Application> {
+  return request<Application>("/applications/match", {
+    method: "POST",
+    body: JSON.stringify({ job_id: jobId }),
+  });
+}
+
+export async function matchAllJobs(): Promise<MatchAllResult> {
+  return request<MatchAllResult>("/applications/match-all", { method: "POST" });
+}
+
+export async function listApplications(): Promise<Application[]> {
+  return request<Application[]>("/applications");
+}
