@@ -108,9 +108,14 @@ export default function ApplicationDetailPage() {
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{application.job.title}</h1>
-        <Link href="/matches" className="text-sm underline">
-          Back to matches
-        </Link>
+        <div className="flex items-center gap-4 text-sm">
+          <Link href="/tracker" className="underline">
+            Tracker
+          </Link>
+          <Link href="/matches" className="underline">
+            Back to matches
+          </Link>
+        </div>
       </div>
       <p className="text-sm text-slate-600">
         {application.job.company}

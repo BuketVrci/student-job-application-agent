@@ -11,7 +11,12 @@ from app.models.application import Application
 from app.models.job import Job
 from app.models.profile import StudentProfile
 from app.models.user import User
-from app.schemas.application import ApplicationRead, MatchAllResult, MatchRequest
+from app.schemas.application import (
+    ApplicationRead,
+    ApplicationUpdate,
+    MatchAllResult,
+    MatchRequest,
+)
 from app.services.matching.match import compute_match
 
 router = APIRouter()
@@ -118,3 +123,23 @@ async def get_application(
     db: AsyncSession = Depends(get_db),
 ) -> Application:
     return await get_owned_application(db, current_user, application_id)
+
+
+@router.patch("/{application_id}", response_model=ApplicationRead)
+async def update_application(
+    application_id: uuid.UUID,
+    payload: ApplicationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Application:
+    application = await get_owned_application(db, current_user, application_id)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(application, field, value)
+    await db.commit()
+
+    result = await db.execute(
+        select(Application)
+        .options(selectinload(Application.job))
+        .where(Application.id == application.id)
+    )
+    return result.scalar_one()

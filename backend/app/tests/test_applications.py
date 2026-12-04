@@ -132,3 +132,83 @@ async def test_list_applications_ranked_by_score(client, db_session) -> None:
 async def test_applications_require_auth(client) -> None:
     response = await client.get("/applications")
     assert response.status_code == 401
+
+
+async def test_update_application_status(client, db_session) -> None:
+    token = await _register_and_get_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    job = await _create_job(db_session)
+
+    with respx.mock:
+        _mock_ollama()
+        match_response = await client.post(
+            "/applications/match", json={"job_id": str(job.id)}, headers=headers
+        )
+    application_id = match_response.json()["id"]
+
+    response = await client.patch(
+        f"/applications/{application_id}", json={"status": "approved"}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "approved"
+
+
+async def test_update_application_notes(client, db_session) -> None:
+    token = await _register_and_get_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    job = await _create_job(db_session)
+
+    with respx.mock:
+        _mock_ollama()
+        match_response = await client.post(
+            "/applications/match", json={"job_id": str(job.id)}, headers=headers
+        )
+    application_id = match_response.json()["id"]
+
+    response = await client.patch(
+        f"/applications/{application_id}",
+        json={"notes": "Recruiter said they'll reply next week."},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["notes"] == "Recruiter said they'll reply next week."
+    assert body["status"] == "found"  # unset fields are left untouched
+
+
+async def test_update_application_rejects_invalid_status(client, db_session) -> None:
+    token = await _register_and_get_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    job = await _create_job(db_session)
+
+    with respx.mock:
+        _mock_ollama()
+        match_response = await client.post(
+            "/applications/match", json={"job_id": str(job.id)}, headers=headers
+        )
+    application_id = match_response.json()["id"]
+
+    response = await client.patch(
+        f"/applications/{application_id}", json={"status": "not_a_real_status"}, headers=headers
+    )
+    assert response.status_code == 422
+
+
+async def test_update_application_requires_ownership(client, db_session) -> None:
+    token = await _register_and_get_token(client, "owner2@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    job = await _create_job(db_session)
+
+    with respx.mock:
+        _mock_ollama()
+        match_response = await client.post(
+            "/applications/match", json={"job_id": str(job.id)}, headers=headers
+        )
+    application_id = match_response.json()["id"]
+
+    other_token = await _register_and_get_token(client, "intruder2@example.com")
+    other_headers = {"Authorization": f"Bearer {other_token}"}
+    response = await client.patch(
+        f"/applications/{application_id}", json={"status": "rejected"}, headers=other_headers
+    )
+    assert response.status_code == 404

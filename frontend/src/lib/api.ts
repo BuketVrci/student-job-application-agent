@@ -186,6 +186,16 @@ export async function getApplication(applicationId: string): Promise<Application
   return request<Application>(`/applications/${applicationId}`);
 }
 
+export async function updateApplication(
+  applicationId: string,
+  input: { status?: ApplicationStatus; notes?: string }
+): Promise<Application> {
+  return request<Application>(`/applications/${applicationId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
 export type DocumentLanguage = "en" | "de";
 export type GeneratableDocumentType = "tailored_cv" | "cover_letter";
 

@@ -61,6 +61,9 @@ export default function MatchesPage() {
           <Link href="/jobs" className="underline">
             Browse jobs
           </Link>
+          <Link href="/tracker" className="underline">
+            Tracker
+          </Link>
           <Link href="/profile" className="underline">
             Back to profile
           </Link>
