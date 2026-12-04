@@ -28,3 +28,8 @@ class MatchRequest(BaseModel):
 
 class MatchAllResult(BaseModel):
     matched: int
+
+
+class ApplicationUpdate(BaseModel):
+    status: ApplicationStatus | None = None
+    notes: str | None = None

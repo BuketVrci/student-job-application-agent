@@ -88,6 +88,9 @@ export default function ProfilePage() {
           <Link href="/matches" className="underline">
             Matches
           </Link>
+          <Link href="/tracker" className="underline">
+            Tracker
+          </Link>
           <button onClick={logout} className="underline">
             Log out
           </button>
