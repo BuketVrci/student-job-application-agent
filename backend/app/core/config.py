@@ -24,6 +24,9 @@ class Settings(BaseSettings):
 
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
+    adzuna_country: str = "de"
+
+    job_fetch_interval_minutes: int = 30
 
     @property
     def cors_origins_list(self) -> list[str]:

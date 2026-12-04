@@ -110,3 +110,34 @@ export async function uploadCv(file: File): Promise<StudentProfile> {
   formData.append("file", file);
   return request<StudentProfile>("/profile/me/cv", { method: "POST", body: formData });
 }
+
+export interface Job {
+  id: string;
+  source: "arbeitnow" | "adzuna";
+  title: string;
+  company: string;
+  location: string | null;
+  remote: boolean;
+  description: string;
+  url: string;
+  posted_at: string | null;
+  fetched_at: string;
+}
+
+export interface JobFetchResult {
+  new: number;
+  updated: number;
+  total: number;
+}
+
+export async function listJobs(filters?: { remote?: boolean; search?: string }): Promise<Job[]> {
+  const params = new URLSearchParams();
+  if (filters?.remote !== undefined) params.set("remote", String(filters.remote));
+  if (filters?.search) params.set("search", filters.search);
+  const query = params.toString();
+  return request<Job[]>(`/jobs${query ? `?${query}` : ""}`);
+}
+
+export async function fetchJobs(): Promise<JobFetchResult> {
+  return request<JobFetchResult>("/jobs/fetch", { method: "POST" });
+}

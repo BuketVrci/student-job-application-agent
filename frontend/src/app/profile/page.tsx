@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -80,9 +81,14 @@ export default function ProfilePage() {
     <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Hi, {user.full_name}</h1>
-        <button onClick={logout} className="text-sm underline">
-          Log out
-        </button>
+        <div className="flex items-center gap-4 text-sm">
+          <Link href="/jobs" className="underline">
+            Browse jobs
+          </Link>
+          <button onClick={logout} className="underline">
+            Log out
+          </button>
+        </div>
       </div>
 
       <section className="flex flex-col gap-3">
