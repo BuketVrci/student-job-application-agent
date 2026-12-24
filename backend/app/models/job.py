@@ -12,6 +12,7 @@ from app.db.base import Base
 class JobSource(str, enum.Enum):
     ARBEITNOW = "arbeitnow"
     ADZUNA = "adzuna"
+    THEJOBSAPI = "thejobsapi"
 
 
 class Job(Base):

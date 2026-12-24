@@ -69,6 +69,29 @@ npm run dev
 Copy `.env.example` to `.env` and fill in secrets as needed. Never commit `.env`. See the file for all
 available settings (database, JWT secret, LLM provider selection, job source API keys).
 
+## Optional imports from The [Jobs API](https://thejobsapi.com/)
+
+**Try with free sample jobs.** From `backend/` with the virtual environment active, run:
+
+```bash
+python -m app.services.job_sources.thejobsapi --sample
+```
+
+This previews internship matches from the shared 500 US jobs refreshed daily at midnight UTC.
+It needs no login or key, uses no account allowance and saves nothing.
+
+**Connect your account.** Set `THEJOBSAPI_KEY` in the backend environment. Full search has a
+[free 14-day trial](https://thejobsapi.com/pricing), then requires a subscription. To import
+US internships into the shared jobs list, run:
+
+```bash
+python -m app.services.job_sources.thejobsapi --account US
+```
+
+Use `--account DE` for Werkstudent and Praktikum roles if your plan covers Germany.
+Each import makes at most two requests of 20 jobs each. Both requests and records count against
+the plan. The scheduler and the dashboard refresh button keep using the existing sources only.
+
 ## Running tests / linting
 
 ```bash

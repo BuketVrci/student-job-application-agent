@@ -113,7 +113,7 @@ export async function uploadCv(file: File): Promise<StudentProfile> {
 
 export interface Job {
   id: string;
-  source: "arbeitnow" | "adzuna";
+  source: "arbeitnow" | "adzuna" | "thejobsapi";
   title: string;
   company: string;
   location: string | null;

@@ -19,12 +19,15 @@ def build_sources() -> list[JobSourceConnector]:
 
 
 async def fetch_and_store_jobs(
-    db: AsyncSession, sources: list[JobSourceConnector] | None = None
+    db: AsyncSession,
+    sources: list[JobSourceConnector] | None = None,
+    *,
+    search_terms: list[str] | None = None,
 ) -> dict[str, int]:
     new_count = 0
     updated_count = 0
     for source in sources if sources is not None else build_sources():
-        for normalized in await source.fetch_jobs(DEFAULT_SEARCH_TERMS):
+        for normalized in await source.fetch_jobs(search_terms or DEFAULT_SEARCH_TERMS):
             if await _upsert_job(db, normalized):
                 new_count += 1
             else:
